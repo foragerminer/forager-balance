@@ -1,0 +1,33 @@
+# cargo-deny configuration: supply-chain gate. Permissive licenses only.
+#
+#     cargo deny --locked check
+#
+# Unlike forager-wallet, this crate is a network client by design, so it carries no denylist of
+# socket and TLS crates. The license list adds three permissive licenses the TLS stack brings:
+# ISC (ring, rustls-webpki, untrusted) and CDLA-Permissive-2.0 (webpki-roots, the Mozilla root
+# certificate set).
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+ignore = []
+
+[licenses]
+version = 2
+allow = [
+    "Apache-2.0",
+    "MIT",
+    "BSD-3-Clause",
+    "ISC",
+    "CDLA-Permissive-2.0",
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

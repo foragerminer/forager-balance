@@ -1,0 +1,46 @@
+[package]
+name = "forager-balance"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+license = "Apache-2.0"
+publish = true
+repository = "https://github.com/foragerminer/forager-balance"
+description = "Read the on-chain balance of a payout address through public explorers. Sends each address to the explorer it names."
+keywords = ["wallet", "balance", "bitcoin", "explorer", "mining"]
+categories = ["cryptography::cryptocurrencies", "command-line-utilities"]
+
+# The network half of the Forager wallet tools. `forager-wallet` generates keys and opens no socket;
+# this crate holds no key, generates nothing, and does open sockets. They live in separate
+# repositories so the wallet's offline guarantee stays checkable from its dependency list alone.
+[dependencies]
+# Address parsing and the coin table, from the wallet repository. No network, no keys.
+forager-addr = "0.5.1"
+sha2 = "0.11"
+# Blocking HTTPS client over rustls with the Mozilla root set. Brings `ring` (C and assembly).
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+# The ElectrumX path (Evrmore) speaks newline-delimited JSON over TLS on a raw socket: the same
+# rustls and root set that `ureq` already pulls in, declared directly to build the client.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1"
+serde_json = "1"
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 1
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+uninlined_format_args = "warn"
+semicolon_if_nothing_returned = "warn"
+manual_let_else = "warn"
+dbg_macro = "warn"
+todo = "warn"
+map_unwrap_or = "warn"
+manual_assert = "warn"
+redundant_clone = "warn"
