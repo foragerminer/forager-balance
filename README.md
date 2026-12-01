@@ -52,9 +52,9 @@ repository for address parsing.
 ## Build
 
 ```sh
-cargo install forager-balance        # once published
-cargo build --release                # from a checkout
-cargo deny --locked check            # supply-chain gate
+cargo install forager-balance --locked   # from crates.io
+cargo build --release                    # from a checkout
+cargo deny --locked check                # supply-chain gate
 ```
 
 The TLS stack uses `ring`, which compiles C and assembly.
