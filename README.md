@@ -28,13 +28,15 @@ explorer's answer, not a full node's.
 | `evr` | ElectrumX over TLS, electrum1/2-mainnet.evrmorecoin.org |
 | `erg` | Ergo explorer API, api.ergoplatform.com |
 | `cfx` | Conflux JSON-RPC, main.confluxrpc.com |
+| `qrl` | QRL explorer API, explorer.theqrl.org |
 
 The tool does not try these, and says why:
 
 - `xmr`, `zeph`, `sal`: a CryptoNote address hides its outputs, so a balance needs the private view
   key and a chain scan.
 - `epic`: Mimblewimble has no public address balances.
-- `scash`, `pearl` (`prl`), `quan`, `nock`, `wart`: no public explorer API found yet.
+- `scash`: scash.tv runs with its API disabled.
+- `pearl` (`prl`), `quan`, `nock`, `wart`: no public explorer API found yet.
 
 An address is checked against the coin's own format before anything is sent. A Ravencoin address
 on Evrmore, or a Litecoin address on Bitcoin, stops with `bad address` and no request.
