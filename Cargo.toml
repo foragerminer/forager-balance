@@ -15,7 +15,7 @@ categories = ["cryptography::cryptocurrencies", "command-line-utilities"]
 # repositories so the wallet's offline guarantee stays checkable from its dependency list alone.
 [dependencies]
 # Address parsing and the coin table, from the wallet repository. No network, no keys.
-forager-addr = "0.5.1"
+forager-addr = "0.6.0"
 sha2 = "0.11"
 # Blocking HTTPS client over rustls with the Mozilla root set. Brings `ring` (C and assembly).
 ureq = { version = "3", default-features = false, features = ["rustls"] }

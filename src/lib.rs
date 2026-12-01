@@ -1,7 +1,7 @@
 //! Read the on-chain balance of a payout address through a public explorer.
 //!
 //! Each supported coin has one source in [`CHAINS`]: an Esplora, Blockbook or Insight explorer, the
-//! Ergo explorer API, the Conflux JSON-RPC, or an ElectrumX server. A query sends the address to
+//! Ergo explorer API, the Conflux JSON-RPC, the QRL explorer API, or an ElectrumX server. A query sends the address to
 //! that source and to nobody else. The answer is the explorer's word: a balance read here proves
 //! what the explorer says, not what a full node would say.
 //!
@@ -41,6 +41,8 @@ pub enum Source {
     ConfluxRpc(&'static str),
     /// ElectrumX servers over TLS on port 50002, tried in order, for a P2PKH address.
     Electrum(&'static [&'static str]),
+    /// The QRL explorer API: `GET {base}/api/a/{addr}`, the balance in shor as a decimal string.
+    Qrl(&'static str),
 }
 
 impl Source {
@@ -51,7 +53,8 @@ impl Source {
             | Source::Blockbook(u)
             | Source::Insight(u)
             | Source::Ergo(u)
-            | Source::ConfluxRpc(u) => u,
+            | Source::ConfluxRpc(u)
+            | Source::Qrl(u) => u,
             Source::Electrum(hosts) => return hosts[0],
         };
         let rest = url.split_once("://").map_or(url, |(_, r)| r);
@@ -65,7 +68,8 @@ pub struct Chain {
     /// Lower-case ticker, as in the `forager-addr` coin table where the coin has a row there.
     pub ticker: &'static str,
     pub name: &'static str,
-    /// Decimal places of the base unit (satoshi-style units: 8; Ergo nanoErg: 9; Conflux drip: 18).
+    /// Decimal places of the base unit (satoshi-style units: 8; Ergo nanoErg and QRL shor: 9;
+    /// Conflux drip: 18).
     pub decimals: u32,
     /// The address family a valid address for this coin parses as.
     pub family: Family,
@@ -142,6 +146,13 @@ pub const CHAINS: &[Chain] = &[
         family: Family::Conflux,
         source: Source::ConfluxRpc("https://main.confluxrpc.com"),
     },
+    Chain {
+        ticker: "qrl",
+        name: "QRL",
+        decimals: 9,
+        family: Family::Qrl,
+        source: Source::Qrl("https://explorer.theqrl.org"),
+    },
 ];
 
 /// Coins with no source, and why. A caller prints the reason instead of a balance.
@@ -162,7 +173,10 @@ pub const UNSUPPORTED: &[(&str, &str)] = &[
         "epic",
         "Epic Cash (Mimblewimble) has no public address balances",
     ),
-    ("scash", "no public explorer API found"),
+    (
+        "scash",
+        "no public explorer API found (scash.tv runs with its API disabled)",
+    ),
     ("pearl", "no public explorer API found"),
     ("quan", "no public explorer API found"),
     ("nock", "no public explorer API found"),
@@ -387,6 +401,7 @@ pub fn balance(ticker: &str, addr: &str) -> Result<Balance, Error> {
             });
             (parse::conflux(&http_post_json(url, &req.to_string())?)?, 0)
         }
+        Source::Qrl(base) => (parse::qrl(&http_get(&format!("{base}/api/a/{addr}"))?)?, 0),
         Source::Electrum(hosts) => {
             let sh = p2pkh_scripthash(addr)?;
             electrum::balance(hosts, &sh, TIMEOUT)?
@@ -436,6 +451,10 @@ mod tests {
             ("evr", "EMWvuZQuAE1AMh9jtFATh6cT73YcuVP3C7"),
             ("erg", "9fLF4gCHXdxVK2DY9ZDxFGDKUp8Go5jCyzh7ntbhDW3qkqZUffY"),
             ("cfx", "cfx:aand6erf56m5h4hr6w0w428v2nyg0pjag2y0esb94u"),
+            (
+                "qrl",
+                "Q010600439f7f86cddf3a9325169595a11daf6f87eb6346730747ea4534b7e80089821c88da6eb4",
+            ),
         ];
         for (t, a) in ok {
             assert_eq!(validate(chain(t).unwrap(), a), Ok(()), "{t} {a}");

@@ -85,6 +85,17 @@ pub(crate) fn conflux(body: &str) -> Result<u128, Error> {
     u128::from_str_radix(hex, 16).map_err(|_| Error::Parse(format!("bad hex `{hex}`")))
 }
 
+/// QRL explorer `GET /api/a/{addr}`: `state.balance` in shor, a decimal string. An address the
+/// explorer refuses answers `{"found":false,"message":...}`.
+pub(crate) fn qrl(body: &str) -> Result<u128, Error> {
+    let v = json(body)?;
+    if v["found"] == Value::Bool(false) {
+        let why = v["message"].as_str().unwrap_or("address not found");
+        return Err(Error::Parse(why.to_string()));
+    }
+    uint(&v["state"]["balance"], "state.balance")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -132,6 +143,18 @@ mod tests {
             1_000_000_000_000_000_000
         );
         assert!(conflux(r#"{"jsonrpc":"2.0","error":{"code":-32602},"id":1}"#).is_err());
+    }
+
+    #[test]
+    fn qrl_reads_the_shor_string_and_surfaces_a_refused_address() {
+        // Shapes recorded 2026-12-01 from explorer.theqrl.org, trimmed. The second balance is
+        // synthetic: no funded address was found to record.
+        let body = r#"{"state":{"address":"Q0106","balance":"0","nonce":"0"},"isMultisig":false}"#;
+        assert_eq!(qrl(body).unwrap(), 0);
+        let body = r#"{"state":{"address":"Q0106","balance":"1250000000000"}}"#;
+        assert_eq!(qrl(body).unwrap(), 1_250_000_000_000);
+        let refused = r#"{"found":false,"message":"Invalid QRL address","code":3000}"#;
+        assert!(matches!(qrl(refused), Err(Error::Parse(m)) if m == "Invalid QRL address"));
     }
 
     #[test]
